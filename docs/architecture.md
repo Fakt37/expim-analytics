@@ -2,124 +2,13 @@
 
 ## Схема системы
 
-```mermaid
-flowchart LR
-  subgraph Sources["Источники"]
-    OZ[Ozon Seller API]
-    WB[Wildberries API]
-    MAN[Ручной ввод]
-  end
-
-  subgraph Ingest["Загрузка"]
-    AD[Адаптеры площадок<br/>ozon.ts, wb.ts]
-    SY[syncSales<br/>идемпотентный upsert]
-    LOG[(sync_runs<br/>журнал загрузок)]
-  end
-
-  subgraph Core["Ядро учёта"]
-    DB[(SQLite → PostgreSQL<br/>товары, партии, продажи,<br/>возвраты, расходы)]
-    FIFO[FIFO-движок<br/>чистая функция]
-    ALLOC[(cogs_allocations<br/>продажа ← партия)]
-  end
-
-  subgraph Out["Отчёты"]
-    SQL[report.sql<br/>P&L по товарам и площадкам]
-    API[HTTP API /api/*]
-    UI[React-интерфейс<br/>для собственника]
-  end
-
-  OZ --> AD
-  WB --> AD
-  AD --> SY --> DB
-  SY --> LOG
-  MAN --> API --> DB
-  DB --> FIFO --> ALLOC
-  DB --> SQL
-  ALLOC --> SQL
-  SQL --> API --> UI
-```
+![Архитектура системы](img/architecture.svg)
 
 Поток данных: площадки и ручной ввод пишут факты (партии, продажи, возвраты, расходы). После каждой записи в той же транзакции FIFO пересчитывается целиком и сохраняет, какая продажа из какой партии списала штуки. Отчёт строится одним SQL-запросом по фактам и результату FIFO.
 
 ## Сущности и связи
 
-```mermaid
-erDiagram
-  products ||--o{ product_listings : "артикулы на площадках"
-  marketplaces ||--o{ product_listings : ""
-  products ||--o{ purchases : "партии"
-  products ||--o{ sales : ""
-  marketplaces ||--o{ sales : ""
-  sales ||--o{ returns : ""
-  sales ||--o{ expenses : "расходы продажи"
-  marketplaces ||--o{ expenses : ""
-  sales ||--o{ cogs_allocations : "списание"
-  purchases ||--o{ cogs_allocations : "из партии"
-  marketplaces ||--o{ payouts : "выплаты по отчётам"
-
-  products {
-    int id PK
-    text sku UK
-    text name
-  }
-  marketplaces {
-    text code PK
-    text name
-  }
-  product_listings {
-    text marketplace PK
-    text external_sku PK
-    int product_id FK
-  }
-  purchases {
-    int id PK
-    date date
-    int product_id FK
-    int qty
-    int unit_cost
-  }
-  sales {
-    int id PK
-    date date
-    text marketplace FK
-    int product_id FK
-    int qty
-    int unit_price
-    text external_id
-  }
-  returns {
-    int id PK
-    int sale_id FK
-    date date
-    int qty
-  }
-  expenses {
-    int id PK
-    date date
-    text marketplace FK
-    int product_id FK
-    int sale_id FK
-    text type
-    int amount
-    text external_id
-  }
-  cogs_allocations {
-    int id PK
-    int sale_id FK
-    int purchase_id FK
-    int qty
-    int unit_cost
-  }
-  payouts {
-    int id PK
-    text marketplace FK
-    date period_from
-    date period_to
-    int amount
-    date paid_at
-    text external_id
-  }
-```
+![Структура данных](img/data-model.svg)
 
 Полный SQL: [`server/schema.sql`](../server/schema.sql).
 
@@ -137,21 +26,7 @@ erDiagram
 
 Продажа Товара А на Ozon 05.12, 2 шт. по 1 500 ₽ — как она проходит через таблицы:
 
-```mermaid
-flowchart LR
-  L["product_listings<br/>ozon · A-001 → Товар А"] --> S
-  P1["purchases #1<br/>01.12 · 1 шт × 800"] --> A1
-  P2["purchases #2<br/>03.12 · 3 шт × 1 000"] --> A2
-  S["sales<br/>05.12 · Ozon · OZ-0001-1<br/>2 шт × 1 500 = 3 000"] --> A1["cogs_allocations<br/>1 шт × 800"]
-  S --> A2["cogs_allocations<br/>1 шт × 1 000"]
-  S --> E["expenses<br/>комиссия 300 · логистика 100 · реклама 150"]
-  A1 --> R["report.sql<br/>Товар А · Ozon"]
-  A2 --> R
-  E --> R
-  S --> R
-  R --> PR["прибыль 3 000 − 1 800 − 550 = 650 ₽"]
-  S -.-> PO["payouts<br/>отчёт реализации Ozon:<br/>3 000 − 550 = 2 450 к выплате"]
-```
+![Сквозной пример](img/example.svg)
 
 1. Адаптер получает отправление `OZ-0001-1` с артикулом `A-001`, `product_listings` превращает его в «Товар А».
 2. Продажа записывается в `sales` с внешним ID — повторная загрузка её не продублирует.
