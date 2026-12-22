@@ -77,6 +77,20 @@ CREATE TABLE IF NOT EXISTS cogs_allocations (
   unit_cost    INTEGER NOT NULL
 );
 
+-- Выплаты площадки продавцу по отчёту реализации (Ozon: отчёт о реализации,
+-- WB: еженедельный отчёт реализации). Нужны для сверки «заработали по продажам»
+-- с «площадка начислила к выплате».
+CREATE TABLE IF NOT EXISTS payouts (
+  id           INTEGER PRIMARY KEY,
+  marketplace  TEXT NOT NULL REFERENCES marketplaces(code),
+  period_from  TEXT NOT NULL,
+  period_to    TEXT NOT NULL,
+  amount       INTEGER NOT NULL,          -- к выплате за период, копейки
+  paid_at      TEXT,                      -- когда деньги пришли на счёт
+  external_id  TEXT,                      -- номер отчёта площадки
+  UNIQUE (marketplace, external_id)
+);
+
 -- Журнал загрузок из API: контроль полноты и повторов.
 CREATE TABLE IF NOT EXISTS sync_runs (
   id           INTEGER PRIMARY KEY,

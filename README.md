@@ -41,7 +41,8 @@ npm run dev     # разработка: сервер с перезапуском
 | [`server/report.sql`](server/report.sql) | SQL-запрос отчёта: P&L по товарам и площадкам за период |
 | [`server/fifo.ts`](server/fifo.ts) | FIFO-движок (чистая функция) |
 | [`server/integrations/`](server/integrations) | Адаптеры Ozon и WB, идемпотентная загрузка, имитация ответов API |
-| [`server/test/`](server/test) | 11 автотестов бизнес-логики |
+| [`server/test/`](server/test) | 12 автотестов бизнес-логики |
+| [`server/reconciliation.sql`](server/reconciliation.sql) | Сверка с выплатами площадок |
 | [`web/src/`](web/src) | Интерфейс на React |
 | [`docs/answers.md`](docs/answers.md) | Задание 3: развитие и эксплуатация |
 
