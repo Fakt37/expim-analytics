@@ -1,0 +1,7 @@
+{
+  "_comment": "Имитация отчёта реализации Wildberries в упрощённом виде. Цены в рублях.",
+  "rows": [
+    { "srid": "WB-9f3a21", "sale_dt": "2026-12-06", "nm_id": 123456, "quantity": 1, "retail_price": 1500,
+      "commission_rub": 150, "delivery_rub": 50, "ads_rub": 100 }
+  ]
+}

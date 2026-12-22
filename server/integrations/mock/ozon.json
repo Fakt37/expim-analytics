@@ -1,0 +1,9 @@
+{
+  "_comment": "Имитация ответа Ozon Seller API в упрощённом виде: отправления вместе с начислениями. Цены в рублях.",
+  "postings": [
+    { "posting_number": "OZ-0001-1", "date": "2026-12-05", "offer_id": "A-001", "quantity": 2, "price": 1500,
+      "services": { "commission": 300, "logistics": 100, "ads": 150 } },
+    { "posting_number": "OZ-0002-1", "date": "2026-12-07", "offer_id": "B-001", "quantity": 2, "price": 1200,
+      "services": { "commission": 240, "logistics": 120, "ads": 80 } }
+  ]
+}
